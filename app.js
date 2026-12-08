@@ -357,4 +357,44 @@ const v34Header=document.querySelector('header small');if(v34Header)v34Header.te
 
 window.v34ConfirmMedical=()=>{if(confirm('Je confirme avoir reçu une autorisation de reprise de la course par un professionnel de santé.')){state.medical=true;save();render();}};
 
+
+function v36PrepareActivity(x,st,planSessions){
+ if(!x||x.schema!=='hybrid-run-activity/1'||!x.activity||typeof x.activity!=='object')throw Error('Format attendu : hybrid-run-activity/1.');
+ const a=x.activity;
+ if(typeof a.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(a.id)||!dateOK(a.date)||!['Course','Vélo','Musculation','Récupération'].includes(a.sport))throw Error('Identifiant, date ou sport invalide.');
+ if(typeof a.duration!=='number'||!Number.isFinite(a.duration)||a.duration<=0||a.duration>1440)throw Error('Durée invalide (minutes décimales).');
+ const l={id:a.id,date:a.date,sport:a.sport,duration:a.duration,title:typeof a.title==='string'?a.title.slice(0,200):'',notes:typeof a.notes==='string'?a.notes.slice(0,5000):'',sessionId:'',source:'import-json',laps:[],sets:[],testKind:'Aucun',testSeconds:'',shoeId:'',symptoms:'Non renseigné'};
+ for(const [k] of fields){if(k==='duration')continue;const v=a[k];if(v===undefined||v===null||v===''){l[k]='';continue;}if(typeof v!=='number'||!Number.isFinite(v)||v<0||(['rpe','fatigue','pain','soreness'].includes(k)&&v>10)||(k==='rpe'&&v<1))throw Error('Valeur invalide : '+k);l[k]=String(v);}
+ if(l.avgHR&&l.maxHR&&Number(l.avgHR)>Number(l.maxHR))throw Error('FC moyenne supérieure à la FC maximale.');
+ if(a.symptoms!==undefined){if(!['Oui','Non','Non renseigné'].includes(a.symptoms))throw Error('Statut symptômes invalide.');l.symptoms=a.symptoms;}
+ if(st.logs.some(y=>y.id===l.id))throw Error('Cette activité a déjà été importée.');
+ const similar=st.logs.find(y=>y.date===l.date&&y.sport===l.sport&&Math.abs(Number(y.duration)-l.duration)<=1&&(!l.distance||!y.distance||Math.abs(Number(y.distance)-Number(l.distance))<=0.15));
+ if(similar)throw Error('Une activité très similaire existe déjà dans le carnet. Vérifie-la avant de réimporter.');
+ if(typeof a.sessionId==='string'&&a.sessionId){
+   const p=planSessions.find(y=>y.id===a.sessionId&&y.sport===l.sport&&y.date===l.date);
+   if(p){if(st.logs.some(y=>y.sessionId===p.id))throw Error('Cette séance du planning est déjà renseignée.');l.sessionId=p.id;}
+ }
+ const shoes=Array.isArray(st.shoes)?st.shoes:[];
+ const shoe=typeof a.shoeName==='string'?shoes.find(y=>typeof y.name==='string'&&y.name.toLowerCase().replace(/[^a-z0-9]/g,'')===a.shoeName.toLowerCase().replace(/[^a-z0-9]/g,'')):null;
+ if(shoe)l.shoeId=shoe.id;
+ else if(typeof a.shoeName==='string'&&a.shoeName.trim())l.notes+=(l.notes?'\n':'')+'Chaussures : '+a.shoeName.slice(0,100)+' (non associées à une paire du carnet).';
+ return l;
+}
+window.v36ImportActivity=async()=>{
+ const input=$('importActivity36');const f=input?.files?.[0];if(!f)return alert('Sélectionne le fichier JSON de ta séance.');
+ try{
+  if(f.size>1000000)throw Error('Fichier trop volumineux.');
+  const l=v36PrepareActivity(JSON.parse(await f.text()),state,all());
+  const msg=[l.date+' · '+l.sport+' · '+l.title,Math.floor(l.duration)+' min '+Math.round((l.duration%1)*60)+' s',l.distance?l.distance+' km':'',l.sessionId?'Associée à la séance du planning.':'Activité libre.',l.symptoms==='Oui'?'Des symptômes sont signalés. Comme lors de la saisie manuelle, le statut de reprise sera mis en attente pour réévaluation.':'', 'Ajouter au carnet sans écraser les autres activités ?'].filter(Boolean).join('\n');
+  if(!confirm(msg))return;
+  const before=state;const next={...state,logs:[...state.logs,l],skipped:(state.skipped||[]).filter(id=>id!==l.sessionId)};
+  if(l.symptoms==='Oui')next.medical=false;
+  localStorage.setItem(KEY+'-undo',JSON.stringify(before));localStorage.setItem(KEY,JSON.stringify(next));state=next;
+  draft=null;editing=null;planned=null;go('log');v31Notice('Activité importée dans le carnet.');
+ }catch(e){alert(e.message||'Import impossible.');}
+};
+const v36CoachBase=coach;coach=()=>v36CoachBase().replace('application 3.5','application 3.6').replace('<h1>Espace coach</h1>','<h1>Espace coach</h1><div class="card"><h2>Importer une activité</h2><p>Ajoute une séance JSON préparée par ton coach, sans remplacer ton historique ni ton planning. Les doublons sont vérifiés avant confirmation.</p><input id="importActivity36" type="file" accept=".json,application/json"><button class="primary" onclick="v36ImportActivity()">Importer la séance</button></div>');
+const v36ExportBase=buildCoachExport;buildCoachExport=w=>({...v36ExportBase(w),application_version:'3.6'});
+const v36Header=document.querySelector('header small');if(v36Header)v36Header.textContent='V3.6 · 21.03.2027';
+
 render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
