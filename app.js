@@ -262,4 +262,47 @@ const v32ExportBase=buildCoachExport;
 buildCoachExport=w=>({...v32ExportBase(w),application_version:'3.2'});
 const v32Header=document.querySelector('header small');if(v32Header)v32Header.textContent='V3.2 · 21.03.2027';
 
+
+function v33TrainingUpdate(){
+ const rev='2026-12-08-r2';
+ if(state.trainingRevision===rev)return;
+ const plan=JSON.parse(JSON.stringify(normalisePlan(state.plan,true)));
+ if(!validPlan(plan))return;
+ const protectedIds=new Set(state.logs.map(l=>l.sessionId).filter(Boolean));
+ const cutoff=today()>'2026-12-08'?today():'2026-12-08';
+ const eligible=x=>x.date>=cutoff&&!protectedIds.has(x.id);
+ const guard='Reprise autorisée par le médecin selon ton compte rendu. Courir uniquement sans symptômes, terrain plat, conversation aisée. Arrêt immédiat si fourmillements, engourdissement ou douleur inhabituelle; recontacter le médecin si récidive. Ne pas rattraper une séance.';
+ const setRun=(x,reps,run,walk)=>Object.assign(x,{sport:'Course',title:'Endurance fractionnée — course/marche',minutes:10+reps*(run+walk),optional:true,detail:'5 min marche active + '+reps+' × ('+run+' min course facile à 6:00–6:30/km si confortable, plus lentement si nécessaire + '+walk+' min marche active, pas de trot) + 5 min marche tranquille. RPE 2–3. Commencer par 3 répétitions, poursuivre uniquement si tout va bien. '+guard});
+ for(const w of plan){
+  if(w.week<2||w.week>5)continue;
+  for(const x of w.sessions){
+   if(!eligible(x))continue;
+   if(/-Course$/.test(x.id)){
+    if(/-3-Course$/.test(x.id)&&w.week===2){
+     Object.assign(x,{sport:'Vélo',title:'Vélo facile',minutes:30,optional:true,detail:'RPE 2–3, résistance légère. Seulement sans symptômes; pas de fractionné intense cette semaine.'});
+    }else if(w.week===2){setRun(x,5,3,2);}
+    else if(/-3-Course$/.test(x.id)&&w.week===3){
+     Object.assign(x,{sport:'Vélo',title:'Vélo facile',minutes:35,optional:true,detail:'RPE 2–3, sans symptômes. Ne pas augmenter simultanément fréquence et durée de course.'});
+    }else if(w.week===3){setRun(x,5,4,2);x.detail+=' Seulement après deux sorties précédentes bien tolérées et récupération complète; sinon répéter S2.';}
+    else if(w.week===4){setRun(x,/-3-Course$/.test(x.id)?4:5,3,2);x.detail+=' Troisième sortie uniquement si les deux précédentes et les 48 h suivantes sont sans symptômes; sinon vélo facile ou repos.';}
+    else {setRun(x,5,4,2);x.detail+=' Palier provisoire: adapter au bilan S4, aucune progression automatique.';}
+   }
+   if((x.sport==='Musculation'&&/jambes/i.test(x.title))||/renforcement jambes reporté/i.test(x.title)){
+    Object.assign(x,{sport:'Récupération',title:'Repos — jambes',minutes:0,optional:true,detail:'Renforcement intense reporté jusqu’à plusieurs sorties sans symptômes. Reprise graduelle, sans échec, selon tolérance.'});
+   }
+  }
+  if(w.sessions.some(eligible))w.phase='Endurance et adaptation musculaire';
+ }
+ if(!validPlan(plan))return;
+ const before={plan:state.plan,version:state.version,trainingRevision:state.trainingRevision};
+ Object.assign(state,{plan,version:'V4.3',trainingRevision:rev});
+ if(!save())Object.assign(state,before);
+}
+v33TrainingUpdate();
+const v33CoachBase=coach;
+coach=()=>v33CoachBase().replace('application 3.2','application 3.3').replace('Programme V4.2','Programme V4.3').replace('Reprise progressive : séances faciles, pas de test maximal ni de rattrapage. Confirme l’autorisation uniquement si un professionnel de santé te l’a donnée.','Course/marche : 35 min en S2, allure indicative 6:00–6:30/km. Ton accord médical a été déclaré dans le bilan; confirme-le ici sur cet appareil. Progression conditionnée à la récupération.');
+const v33ExportBase=buildCoachExport;
+buildCoachExport=w=>({...v33ExportBase(w),application_version:'3.3'});
+const v33Header=document.querySelector('header small');if(v33Header)v33Header.textContent='V3.3 · 21.03.2027';
+
 render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
