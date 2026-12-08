@@ -314,35 +314,35 @@ function v34Workout(s){
  let repeats='',note='',effort='';
  if(m){
    const n=+m[1],run=+m[2],walk=+m[3];
-   add('Échauffement','5 min','Marche active','warm',300);
+   add('Échauffement','5 min','10:00–12:00/km · marche active','warm',300);
    add('Course facile',run+' min','6:00–6:30/km si aisée','run',run*60);
-   add('Récupération',walk+' min','Marche active · pas de trot','rest',walk*60);
-   add('Retour au calme','5 min','Marche tranquille','warm',300);
-   repeats=n+' répétitions';effort='RPE 2–3/10 · conversation facile';
+   add('Récupération',walk+' min','10:00–12:00/km · marche, pas de trot','rest',walk*60);
+   add('Retour au calme','5 min','12:00–15:00/km · marche tranquille','warm',300);
+   repeats=n+' répétitions';effort='RPE 2–3/10 · ralentir si nécessaire';
    note='Commence par 3 répétitions. Continue seulement si tes jambes sont à l’aise. Arrête dès le retour des fourmillements ou d’une douleur inhabituelle.';
  }else if(/fraction|VO₂|×|accélération|AS21|chronométré|contrôlé|test EF/i.test(title+' '+detail)){
    const intervals=detail.match(/(\d+)\s*×\s*(?:\(\s*)?(\d+)\s*(min|s)\s*([^+,.]*)/i);
    const warm=detail.match(/(?:^|.\s)(\d+)\s*min\s*(?:EF|faciles|marche)/i);
-   if(warm)add('Échauffement',warm[1]+' min','Très facile · conversation aisée','warm',+warm[1]*60);
+   if(warm)add('Échauffement',warm[1]+' min','6:45–7:30/km · repère provisoire','warm',+warm[1]*60);
    if(intervals){
      const n=+intervals[1],duration=+intervals[2],unit=intervals[3];
      const isSemi=/AS21/i.test(title+' '+intervals[4]),isFast=/VO₂|rapide|RPE 7|RPE 8|seuil/i.test(title+' '+intervals[4]);
      const isAccel=/accélération/i.test(intervals[4]);
      const isWalk=/marche/i.test(detail);
-     const pace=isSemi?'4:59/km (objectif à valider)':isFast?'À calibrer après test · RPE 7–8':isAccel?'Rapide et relâché · sans sprint':'Effort facile · conversation aisée';
+     const pace=isSemi?'4:59/km (objectif à valider)':isFast?'À calibrer après test · RPE 7–8':isAccel?'Rapide et relâché · sans sprint':'6:30–7:15/km · repère provisoire';
      add(isSemi?'Allure semi':isFast?'Effort soutenu':isAccel?'Accélération':'Effort',duration+' '+unit,pace,'run',duration*(unit==='min'?60:1));
      const rec=detail.match(/(\d+)\s*(min|s)(?:\s*(\d+))?\s*(?:de\s+)?(trot|marche)/i);
-     if(rec)add('Récupération',rec[1]+' '+rec[2]+(rec[3]?' '+rec[3]+' s':''),rec[4]==='marche'?'Marche':'Trot très facile','rest',+rec[1]*(rec[2]==='min'?60:1)+ +(rec[3]||0));
+     if(rec)add('Récupération',rec[1]+' '+rec[2]+(rec[3]?' '+rec[3]+' s':''),rec[4]==='marche'?'10:00–12:00/km · marche':'7:00–8:00/km · trot très facile','rest',+rec[1]*(rec[2]==='min'?60:1)+ +(rec[3]||0));
      else add('Récupération','Voir consignes','Selon le protocole','rest',0);
      repeats=n+' répétitions';note='Séance provisoire : respecter les consignes complètes et valider l’intensité avec les bilans précédents.';
    }else{
      add('Bloc principal',/5 km/i.test(title)?'5 km':/10 km/i.test(title)?'10 km':'Voir consignes',/contrôlé/i.test(title)?'RPE 4–5 · pas un test maximal':/chronométré/i.test(title)?'Chrono à valider · pas de cible imposée':'Effort adapté au protocole','run',0);
    }
    const cool=detail.match(/(\d+)\s*min\s*(?:EF|faciles|retour au calme|marche tranquille)\.?\s*$/i);
-   if(cool)add('Retour au calme',cool[1]+' min','Très facile','warm',+cool[1]*60);
+   if(cool)add('Retour au calme',cool[1]+' min','6:45–7:30/km · repère provisoire','warm',+cool[1]*60);
  }else{
-   add('Endurance facile',s.minutes?s.minutes+' min':'Voir consignes','Conversation aisée · RPE 2–4','run',s.minutes*60||0);
-   note='Allure indicative selon sensations, sans objectif chronométrique.';
+   add('Endurance facile',s.minutes?s.minutes+' min':'Voir consignes','6:30–7:15/km · RPE 2–4','run',s.minutes*60||0);
+   note='Fourchette provisoire : ralentir ou marcher si nécessaire. Arrêt si fourmillements ou douleur inhabituelle.';
  }
  if(!stages.length)return '';
  const visual=[];
@@ -351,9 +351,9 @@ function v34Workout(s){
  return '<div class="workout34"><div class="workout34-head"><strong>Déroulé de la séance</strong>'+(repeats?'<span>'+esc(repeats)+'</span>':'')+'</div><div class="workout34-bar" aria-hidden="true">'+visual.map(x=>'<i class="w34-'+x.type+'" style="flex:'+Math.max(1,x.seconds||30)+'"></i>').join('')+'</div>'+stages.map(x=>'<div class="workout34-step"><i class="w34-'+x.type+'"></i><div><b>'+esc(x.name)+'</b><small>'+esc(x.pace)+'</small></div><strong>'+esc(x.time)+'</strong></div>').join('')+(effort?'<small>'+esc(effort)+'</small>':'')+(note?'<p class="workout34-note">'+esc(note)+'</p>':'')+'</div>';
 }
 const v34Style=document.createElement('style');v34Style.textContent='.workout34{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.workout34-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.workout34-head span{color:var(--accent);font-weight:700;font-size:12px}.workout34-bar{display:flex;gap:3px;height:20px;margin:12px 0;border-radius:5px;overflow:hidden}.workout34-bar i{min-width:2px}.w34-run{background:#75c94b}.w34-rest{background:#76a9d2}.w34-warm{background:#85939f}.workout34-step{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line)}.workout34-step>i{width:7px;height:34px;border-radius:3px;flex-shrink:0}.workout34-step>div{flex:1;min-width:0}.workout34-step b{font-size:13px;display:block}.workout34-step small{display:block;font-size:12px;line-height:1.35}.workout34-step>strong{font-size:13px;white-space:nowrap}.workout34-note{font-size:12px;color:var(--muted);margin:10px 0 0}';document.head.appendChild(v34Style);
-const v34CoachBase=coach;coach=()=>v34CoachBase().replace('application 3.3','application 3.4').replace('Ton accord médical a été déclaré dans le bilan; confirme-le ici sur cet appareil.','Ton accord médical est déclaré. Tu peux modifier le statut à tout moment.').replace('<div class="card warn"><h2>Autorisation médicale</h2>','<div class="card"><h2>Autorisation médicale</h2>');
-const v34ExportBase=buildCoachExport;buildCoachExport=w=>({...v34ExportBase(w),application_version:'3.4'});
-const v34Header=document.querySelector('header small');if(v34Header)v34Header.textContent='V3.4 · 21.03.2027';
+const v34CoachBase=coach;coach=()=>v34CoachBase().replace('application 3.3','application 3.5').replace('Ton accord médical a été déclaré dans le bilan; confirme-le ici sur cet appareil.','Ton accord médical est déclaré. Tu peux modifier le statut à tout moment.').replace('<div class="card warn"><h2>Autorisation médicale</h2>','<div class="card"><h2>Autorisation médicale</h2>');
+const v34ExportBase=buildCoachExport;buildCoachExport=w=>({...v34ExportBase(w),application_version:'3.5'});
+const v34Header=document.querySelector('header small');if(v34Header)v34Header.textContent='V3.5 · 21.03.2027';
 
 window.v34ConfirmMedical=()=>{if(confirm('Je confirme avoir reçu une autorisation de reprise de la course par un professionnel de santé.')){state.medical=true;save();render();}};
 
