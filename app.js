@@ -201,7 +201,7 @@ function v31Install(){
  planning=()=>{
    const p=state.plan.find(x=>x.week===week)||state.plan[0];
    const count=p.sessions.filter(s=>!s.optional&&done(s)).length,total=p.sessions.filter(s=>!s.optional).length;
-   return `<div class="eyebrow">TRAINING CALENDAR · V3.1</div><h1>Planning</h1><div class="card"><div class="agenda-head"><button class="secondary" aria-label="Semaine précédente" onclick="shift(-1)" ${week<=0?'disabled':''}>‹</button><div class="center"><h2>Semaine ${p.week}</h2><small>${range(p.week)}</small><p>${esc(p.phase)}</p></div><button class="secondary" aria-label="Semaine suivante" onclick="shift(1)" ${week>=16?'disabled':''}>›</button></div><label>Accès direct</label><select onchange="week=Number(this.value);render()">${weekOptions(p.week)}</select><button class="secondary" style="width:100%;margin-top:8px" onclick="week=currentWeek();render()">Revenir à cette semaine</button>${p.week===0?'<p class="muted">26–29 novembre : préparation initiale. La semaine 1 commence le 30 novembre.</p>':''}<p class="agenda-count">${count}/${total} séances obligatoires enregistrées</p><div class="bar"><i style="width:${total?count/total*100:0}%"></i></div><div class="agenda-label">${kinds.map(([k,n])=>tag(k,n)).join('')}</div></div>${strip(p.week)}${dates(p.week).map(d=>dayCard(d)).join('')}`;
+   return `<div class="eyebrow">TRAINING CALENDAR · V3.2</div><h1>Planning</h1><div class="card"><div class="agenda-head"><button class="secondary" aria-label="Semaine précédente" onclick="shift(-1)" ${week<=0?'disabled':''}>‹</button><div class="center"><h2>Semaine ${p.week}</h2><small>${range(p.week)}</small><p>${esc(p.phase)}</p></div><button class="secondary" aria-label="Semaine suivante" onclick="shift(1)" ${week>=16?'disabled':''}>›</button></div><label>Accès direct</label><select onchange="week=Number(this.value);render()">${weekOptions(p.week)}</select><button class="secondary" style="width:100%;margin-top:8px" onclick="week=currentWeek();render()">Revenir à cette semaine</button>${p.week===0?'<p class="muted">26–29 novembre : préparation initiale. La semaine 1 commence le 30 novembre.</p>':''}<p class="agenda-count">${count}/${total} séances obligatoires enregistrées</p><div class="bar"><i style="width:${total?count/total*100:0}%"></i></div><div class="agenda-label">${kinds.map(([k,n])=>tag(k,n)).join('')}</div></div>${strip(p.week)}${dates(p.week).map(d=>dayCard(d)).join('')}`;
  };
  home=()=>{
    const w=currentWeek(),p=state.plan.find(x=>x.week===w),stats=weekStats(w),next=all().find(s=>s.date>today()&&!done(s)&&!s.optional&&!state.skipped.includes(s.id)&&(s.sport!=='Course'||state.medical));
@@ -215,4 +215,51 @@ function v31Install(){
  const heading=document.querySelector('header small');if(heading)heading.textContent='V3.1 · 21.03.2027';
 }
 v31Install();
+
+function v32TrainingUpdate(){
+ if(state.trainingRevision==='2026-12-08-r1')return;
+ const plan=structuredClone(normalisePlan(state.plan,true));
+ if(!validPlan(plan))return;
+ const protectedIds=new Set(state.logs.map(l=>l.sessionId).filter(Boolean));
+ const cutoff=today()>'2026-12-08'?today():'2026-12-08';
+ const eligible=x=>x.date>=cutoff&&!protectedIds.has(x.id);
+ const walkRun=(x,n,reps,trot,walk)=>{
+   Object.assign(x,{title:'Reprise marche / course',minutes:n,optional:true,detail:'Uniquement après accord médical et si aucun symptôme. 5 min marche + '+reps+' × ('+trot+' min trot très facile + '+walk+' min marche) + 5 min marche. RPE 2–3, terrain plat, aucune allure imposée. Arrêt immédiat si douleur inhabituelle, fourmillements ou engourdissement. Pas de rattrapage.'});
+ };
+ for(const w of plan){
+   if(w.week<2)continue;
+   for(const x of w.sessions){
+     if(!eligible(x))continue;
+     if(w.week<=4&&x.sport==='Musculation'&&/jambes/i.test(x.title)){
+       Object.assign(x,{sport:'Récupération',title:'Repos — renforcement jambes reporté',minutes:0,optional:true,detail:'Pas de renforcement intense des jambes avant avis médical et reprise bien tolérée.'});
+     }else if(w.week<=4&&x.sport==='Course'){
+       const d=new Date(x.date+'T12:00:00').getDay();
+       if(d===4){
+         Object.assign(x,{sport:'Vélo',title:'Vélo facile facultatif',minutes:25,optional:true,detail:'RPE 2–3, résistance légère, uniquement si totalement asymptomatique. Arrêter dès tout symptôme.'});
+       }else{
+         const reps=w.week===2?5: w.week===3?6:5;
+         const trot=w.week===4?2:1,walk=1;
+         walkRun(x,10+reps*(trot+walk),reps,trot,walk);
+         if(w.week>2)x.detail+=' Progression seulement si les séances précédentes et les 24–48 h suivantes ont été sans symptômes ; sinon rester au palier précédent et demander conseil.';
+       }
+     }else if(w.week>=5&&(x.sport==='Course'||(x.sport==='Musculation'&&/jambes/i.test(x.title)))){
+       x.optional=true;
+       x.detail='PROVISOIRE — à revalider avec le bilan hebdomadaire après reprise médicale et plusieurs semaines sans symptômes. Ne pas rattraper un retard ni effectuer de test maximal sans validation. '+x.detail;
+     }
+   }
+   if(w.week>=2&&w.week<=4&&w.sessions.some(eligible))w.phase='Reprise progressive conditionnelle';
+ }
+ if(!validPlan(plan))return;
+ const before=state.plan;
+ const previousVersion=state.version;
+ state.plan=plan;state.trainingRevision='2026-12-08-r1';state.version='V4.2';
+ if(!save()){state.plan=before;state.version=previousVersion;delete state.trainingRevision;}
+}
+v32TrainingUpdate();
+const v32CoachBase=coach;
+coach=()=>v32CoachBase().replace('application 3.1','application 3.2').replace('<h1>Espace coach</h1>', '<h1>Espace coach</h1><div class="card"><h2>Programme V4.2</h2><p>Reprise progressive : séances faciles, pas de test maximal ni de rattrapage. Confirme l’autorisation uniquement si un professionnel de santé te l’a donnée.</p></div>');
+const v32ExportBase=buildCoachExport;
+buildCoachExport=w=>({...v32ExportBase(w),application_version:'3.2'});
+const v32Header=document.querySelector('header small');if(v32Header)v32Header.textContent='V3.2 · 21.03.2027';
+
 render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
