@@ -397,4 +397,51 @@ const v36CoachBase=coach;coach=()=>v36CoachBase().replace('application 3.5','app
 const v36ExportBase=buildCoachExport;buildCoachExport=w=>({...v36ExportBase(w),application_version:'3.6'});
 const v36Header=document.querySelector('header small');if(v36Header)v36Header.textContent='V3.6 · 21.03.2027';
 
+// V3.7 — fractionné 6 × 400 m orienté préparation semi-marathon.
+function v37TrainingUpdate(){
+ const rev='2026-12-30-r1';
+ if(state.trainingRevision===rev)return;
+ const plan=JSON.parse(JSON.stringify(state.plan));
+ if(!validPlan(plan))return;
+ const protectedIds=new Set(state.logs.map(l=>l.sessionId).filter(Boolean));
+ const target=plan.flatMap(w=>w.sessions).find(x=>
+   x.sport==='Course' && x.date>=today() && !protectedIds.has(x.id) &&
+   /6\s*×\s*1\s*min/i.test((x.title||'')+' '+(x.detail||''))
+ );
+ if(!target)return;
+ Object.assign(target,{
+  title:'Fractionné court — 6 × 400 m',
+  minutes:45,
+  detail:'Échauffement : 15 min de footing facile à effort conversationnel (RPE 2–3), puis 3 × 15 s d’accélérations progressives et relâchées, avec 45 s de trot facile entre elles.\n\nBloc principal : 6 × 400 m, sans sprint : répétitions 1–2 à 4:45/km (1 min 54 s par 400 m) ; répétitions 3–4 à 4:40/km (1 min 52 s) ; répétitions 5–6 à 4:35/km (1 min 50 s). Récupération : 1 min 30 s de trot très lent entre les répétitions.\n\nRetour au calme : 10 min de footing très facile. RPE global visé 6–7/10, terminer avec une répétition encore possible. Allures indicatives : si la foulée se dégrade ou si l’effort devient trop élevé, rester à 4:45/km, réduire à 4 répétitions ou arrêter. Ne pas faire la séance en cas de douleur aux mollets ou à la voûte plantaire ; arrêt immédiat si douleur inhabituelle, fourmillements ou engourdissement.'
+ });
+ const previous={plan:state.plan,version:state.version,trainingRevision:state.trainingRevision};
+ Object.assign(state,{plan,version:'V4.4',trainingRevision:rev});
+ if(!save())Object.assign(state,previous);
+}
+v37TrainingUpdate();
+
+const v37WorkoutBase=v34Workout;
+v34Workout=function(s){
+ if(s && (s.id==='w6-1-Course' || /Fractionné court — 6 × 400 m/.test(s.title||''))){
+  const reps=[
+   ['1','400 m','4:45/km · 1:54','run'],
+   ['2','400 m','4:45/km · 1:54','run'],
+   ['Récupération','1 min 30','Trot très lent','rest'],
+   ['3','400 m','4:40/km · 1:52','run'],
+   ['4','400 m','4:40/km · 1:52','run'],
+   ['Récupération','1 min 30','Trot très lent','rest'],
+   ['5','400 m','4:35/km · 1:50','run'],
+   ['6','400 m','4:35/km · 1:50','run']
+  ];
+  return '<div class="workout34"><div class="workout34-head"><strong>Déroulé du fractionné</strong><span>6 × 400 m · 2,4 km rapides</span></div><div class="workout34-step"><i class="w34-warm"></i><div><b>Échauffement</b><small>15 min footing facile + 3 × 15 s progressives, 45 s trot</small></div><strong>~18 min</strong></div>'+reps.map(r=>'<div class="workout34-step"><i class="w34-'+r[3]+'"></i><div><b>'+esc(r[0]==='Récupération'?'Récupération':('Répétition '+r[0]))+'</b><small>'+esc(r[2])+'</small></div><strong>'+esc(r[1])+'</strong></div>').join('')+'<div class="workout34-step"><i class="w34-warm"></i><div><b>Retour au calme</b><small>Footing très facile</small></div><strong>10 min</strong></div><p class="workout34-note">RPE visé 6–7/10. Pas de sprint : ralentis, réduis à 4 répétitions ou arrête si la foulée se dégrade. Ne poursuis pas en cas de douleur, fourmillements ou engourdissement.</p></div>';
+ }
+ return v37WorkoutBase(s);
+};
+const v37CoachBase=coach;
+coach=()=>v37CoachBase().replace('application 3.6','application 3.7').replace('Programme V4.3','Programme V4.4').replace('<h1>Espace coach</h1>','<h1>Espace coach</h1><div class="card"><h2>Fractionné & objectif semi</h2><p>La séance 6 × 400 m travaille la vitesse aérobie. Les séances de seuil et d’allure spécifique semi seront alternées dans la suite du plan, selon tes bilans et ta récupération ; elles ne sont pas ajoutées automatiquement.</p></div>');
+const v37ExportBase=buildCoachExport;
+buildCoachExport=w=>({...v37ExportBase(w),application_version:'3.7'});
+const v37Header=document.querySelector('header small');if(v37Header)v37Header.textContent='V3.7 · 21.03.2027';
+
+
 render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
