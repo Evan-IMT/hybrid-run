@@ -424,13 +424,11 @@ const v37WorkoutBase=v34Workout;
 v34Workout=function(s){
  if(s && (s.id==='w6-1-Course' || /Fractionné court — 6 × 400 m/.test(s.title||''))){
   const reps=[
-   ['1','400 m','4:45/km · 1:54','run'],
-   ['2','400 m','4:45/km · 1:54','run'],
-   ['Récupération','1 min 30','Trot très lent','rest'],
-   ['3','400 m','4:40/km · 1:52','run'],
-   ['4','400 m','4:40/km · 1:52','run'],
-   ['Récupération','1 min 30','Trot très lent','rest'],
-   ['5','400 m','4:35/km · 1:50','run'],
+   ['1','400 m','4:45/km · 1:54','run'],['Récupération','1 min 30','Trot très lent','rest'],
+   ['2','400 m','4:45/km · 1:54','run'],['Récupération','1 min 30','Trot très lent','rest'],
+   ['3','400 m','4:40/km · 1:52','run'],['Récupération','1 min 30','Trot très lent','rest'],
+   ['4','400 m','4:40/km · 1:52','run'],['Récupération','1 min 30','Trot très lent','rest'],
+   ['5','400 m','4:35/km · 1:50','run'],['Récupération','1 min 30','Trot très lent','rest'],
    ['6','400 m','4:35/km · 1:50','run']
   ];
   return '<div class="workout34"><div class="workout34-head"><strong>Déroulé du fractionné</strong><span>6 × 400 m · 2,4 km rapides</span></div><div class="workout34-step"><i class="w34-warm"></i><div><b>Échauffement</b><small>15 min footing facile + 3 × 15 s progressives, 45 s trot</small></div><strong>~18 min</strong></div>'+reps.map(r=>'<div class="workout34-step"><i class="w34-'+r[3]+'"></i><div><b>'+esc(r[0]==='Récupération'?'Récupération':('Répétition '+r[0]))+'</b><small>'+esc(r[2])+'</small></div><strong>'+esc(r[1])+'</strong></div>').join('')+'<div class="workout34-step"><i class="w34-warm"></i><div><b>Retour au calme</b><small>Footing très facile</small></div><strong>10 min</strong></div><p class="workout34-note">RPE visé 6–7/10. Pas de sprint : ralentis, réduis à 4 répétitions ou arrête si la foulée se dégrade. Ne poursuis pas en cas de douleur, fourmillements ou engourdissement.</p></div>';
