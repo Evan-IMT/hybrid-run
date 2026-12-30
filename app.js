@@ -436,10 +436,10 @@ v34Workout=function(s){
  return v37WorkoutBase(s);
 };
 const v37CoachBase=coach;
-coach=()=>v37CoachBase().replace('application 3.6','application 3.7').replace('Programme V4.3','Programme V4.4').replace('<h1>Espace coach</h1>','<h1>Espace coach</h1><div class="card"><h2>Fractionné & objectif semi</h2><p>La séance 6 × 400 m travaille la vitesse aérobie. Les séances de seuil et d’allure spécifique semi seront alternées dans la suite du plan, selon tes bilans et ta récupération ; elles ne sont pas ajoutées automatiquement.</p></div>');
+coach=()=>v37CoachBase().replace('application 3.6','application 3.8').replace('Programme V4.3','Programme V4.4').replace('<h1>Espace coach</h1>','<h1>Espace coach</h1><div class="card"><h2>Fractionné & objectif semi</h2><p>La séance 6 × 400 m travaille la vitesse aérobie. Les séances de seuil et d’allure spécifique semi seront alternées dans la suite du plan, selon tes bilans et ta récupération ; elles ne sont pas ajoutées automatiquement.</p></div>');
 const v37ExportBase=buildCoachExport;
 buildCoachExport=w=>({...v37ExportBase(w),application_version:'3.7'});
-const v37Header=document.querySelector('header small');if(v37Header)v37Header.textContent='V3.7 · 21.03.2027';
+const v37Header=document.querySelector('header small');if(v37Header)v37Header.textContent='V3.8 · 21.03.2027';
 
 
 render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
